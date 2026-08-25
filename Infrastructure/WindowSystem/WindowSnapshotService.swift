@@ -243,11 +243,12 @@ actor WindowSnapshotService: WindowRepository {
             }
         }
 
-        // 只保留已经打开的桌面窗口：在屏、最小化或被隐藏的应用窗口。
+        // 只保留已经打开的桌面窗口：在屏或最小化。
+        // 隐藏的应用窗口不显示——隐藏 = 从列表消失（用户不需要在列表里找它）。
         // 无 AX 权限时无法区分「最小化」与其它离屏窗口（如其它 Space 的窗口），
         // 保留全部离屏窗口，否则最小化窗口会在 CG-only 降级路径下全部丢失。
         unique = unique.filter { item in
-            item.isOnScreen || item.isMinimized || item.isHidden || !AXWindowProvider.isTrusted()
+            item.isOnScreen || item.isMinimized || !AXWindowProvider.isTrusted()
         }
 
         let elapsed = Date().timeIntervalSince(start) * 1000
