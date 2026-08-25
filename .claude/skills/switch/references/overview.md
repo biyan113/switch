@@ -47,7 +47,7 @@ Infrastructure/  系统能力封装
 Presentation/     UI
   FloatingButton/  圆点浮标（Panel + SwiftUI View + 透明 HostingView）
   Switcher/        窗口列表面板（Panel + Controller + SwitcherView + WindowRowView）
-                   WindowRowView 每行右侧有控制按钮：隐藏应用 / 最小化-还原切换 / 关闭窗口（设置页可分别开关）
+                   WindowRowView 每行右侧有控制按钮：隐藏(持久忽略) / 最大-最小-还原状态切换 / 关闭窗口（设置页可分别开关）
   Settings/        设置页（SettingsView + SettingsWindowController 自建窗口）
   Components/      AppIconView（图标）、GlassBackground（毛玻璃圆角卡片）
 
@@ -69,4 +69,4 @@ Services/         StatusBarService（菜单栏）、IconCache（图标归一化�
 - **AX 超时预算**：AX 同步消息无法被 Task 取消，改为给每个 AX 元素设置递减的 messaging timeout，卡死进程被限制在 IPC 层
 - **权限降级**：无 AX 权限时至少列出 CG 窗口、点击仅激活应用本体
 - **设置窗口自建**：`SettingsWindowController` 用 NSWindow 承载 SettingsView，不用 SwiftUI Settings scene——accessory(LSUIElement)应用没有 key window 时 `sendAction(Selector("showSettingsWindow:"))` 沿 responder chain 找不到 handler 会静默失败（右键/状态栏「设置…」曾因此无反应）
-- **条目控制按钮**：`SystemWindowActivator` 提供 close/minimize/restore/hide；close 用 AX "AXClose"（非标准常量，字符串字面量），失败走 System Events AppleScript 兜底；minimize/restore 设 kAXMinimizedAttribute；hide 用 NSRunningApplication.hide（无需 AX 权限）
+- **条目控制按钮**：`SystemWindowActivator` 提供 close/minimize/restore/zoom；close 用 AX "AXClose"（非标准常量，字符串字面量），失败走 System Events AppleScript 兜底；zoom 用 AX "AXZoom"，不支持的 app 兜底点击绿色按钮（kAXZoomButtonAttribute + press）；隐藏按钮=加入忽略列表（ignoredBundleIdentifiers / ignoredApplicationNames），持久化 UserDefaults，设置页「已隐藏的应用」可恢复；忽略列表同时被 WindowFilter 和 AccessibilityObserver 使用
