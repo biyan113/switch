@@ -27,10 +27,9 @@ struct AppSettings: Codable, Sendable, Equatable {
     var ignoredApplicationNames: [String] = []
     var ignoreSystemHelperWindows: Bool = true
     var buttonPlacement: FloatingButtonPlacement = .default
-    /// 窗口条目右侧的操作按钮(关闭/隐藏-显示切换/持久隐藏)是否显示
+    /// 窗口条目右侧的操作按钮(关闭/隐藏-显示切换)是否显示
     var showCloseButton: Bool = true
     var showMinimizeButton: Bool = true
-    var showHideButton: Bool = true
 
     static let `default` = AppSettings()
 
@@ -48,7 +47,6 @@ struct AppSettings: Codable, Sendable, Equatable {
         case buttonPlacement
         case showCloseButton
         case showMinimizeButton
-        case showHideButton
     }
 }
 
@@ -70,7 +68,6 @@ extension AppSettings {
         buttonPlacement = try c.decodeIfPresent(FloatingButtonPlacement.self, forKey: .buttonPlacement) ?? .default
         showCloseButton = try c.decodeIfPresent(Bool.self, forKey: .showCloseButton) ?? true
         showMinimizeButton = try c.decodeIfPresent(Bool.self, forKey: .showMinimizeButton) ?? true
-        showHideButton = try c.decodeIfPresent(Bool.self, forKey: .showHideButton) ?? true
     }
 
     func encode(to encoder: Encoder) throws {
@@ -88,6 +85,5 @@ extension AppSettings {
         try c.encode(buttonPlacement, forKey: .buttonPlacement)
         try c.encode(showCloseButton, forKey: .showCloseButton)
         try c.encode(showMinimizeButton, forKey: .showMinimizeButton)
-        try c.encode(showHideButton, forKey: .showHideButton)
     }
 }

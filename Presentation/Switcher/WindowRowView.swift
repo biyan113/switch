@@ -48,6 +48,11 @@ struct WindowRowView: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
+        .contextMenu {
+            Button("从列表隐藏 \(window.applicationName)…") {
+                AppDelegate.sharedLifecycle?.ignoreWindowApp(window)
+            }
+        }
         .help("切换到 \(window.applicationName)：\(window.displayTitle)")
     }
 
@@ -87,11 +92,6 @@ struct WindowRowView: View {
         let settings = state.settings
         let axGranted = state.permissionState.accessibility == .granted
         HStack(spacing: 2) {
-            if settings.showHideButton {
-                controlButton("eye.slash", help: "从列表隐藏 \(window.applicationName)（可在设置中恢复）") {
-                    AppDelegate.sharedLifecycle?.ignoreWindowApp(window)
-                }
-            }
             if settings.showMinimizeButton {
                 // 显示/隐藏切换：正常→隐藏(最小化)，已最小化→显示(还原)
                 if window.isMinimized {
