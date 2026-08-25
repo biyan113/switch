@@ -198,18 +198,6 @@ final class AppLifecycleController {
         }
     }
 
-    func zoomWindow(_ window: WindowItem) {
-        Task {
-            do {
-                try await env.activator.zoom(window)
-            } catch {
-                env.state.lastErrorMessage = error.localizedDescription
-                logger.error("Zoom failed: \(error.localizedDescription, privacy: .public)")
-            }
-            await refreshWindows(reason: .manual)
-        }
-    }
-
     /// 把应用加入忽略列表（从窗口列表永久隐藏，应用照常运行）。
     /// 有 Bundle ID 走 ignoredBundleIdentifiers；无则用应用名进 ignoredTitleKeywords。
     /// 恢复入口：设置 → 已隐藏的应用 → 重新显示。

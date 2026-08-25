@@ -538,28 +538,5 @@ final class SystemWindowActivator: WindowActivator {
         }
     }
 
-    /// 最大化/还原切换：优先 AX "AXZoom" action；部分应用不支持时
-    /// 兜底点击窗口的绿色 zoom 按钮（kAXZoomButtonAttribute + press）。
-    /// 依赖辅助功能权限。
-    nonisolated func zoom(_ window: WindowItem) async throws {
-        try await MainActor.run {
-            guard AXWindowProvider.isTrusted() else {
-                throw SwitchError.accessibilityPermissionDenied
-            }
-            guard let element = AXWindowProvider.resolveElement(for: window) else {
-                throw SwitchError.windowUnavailable
-            }
-            var status = AXUIElementPerformAction(element, "AXZoom" as CFString)
-            if status != .success {
-                if let zoomButton = AXWindowProvider.zoomButton(of: element) {
-                    status = AXUIElementPerformAction(zoomButton, kAXPressAction as CFString)
-                }
-            }
-            guard status == .success else {
-                logger.warning("Zoom failed (\(status.rawValue)) for pid \(window.processID)")
-                throw SwitchError.activationFailed
-            }
-            logger.info("Zoomed window for \(window.bundleIdentifier ?? "?", privacy: .public)")
-        }
-    }
+    /// 最大化/还原切换已按用户要求移除：按钮只保留显示/隐藏(最小化/还原)切换。
 }

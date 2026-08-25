@@ -163,15 +163,6 @@ enum AXWindowProvider {
         return nil
     }
 
-    /// 窗口的绿色最大化（zoom）按钮元素，用于不支持 AXZoom action 的应用。
-    static func zoomButton(of window: AXUIElement) -> AXUIElement? {
-        var ref: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(window, kAXZoomButtonAttribute as CFString, &ref) == .success,
-              let ref
-        else { return nil }
-        return unsafeDowncast(ref, to: AXUIElement.self)
-    }
-
     // MARK: - Attribute helpers
 
     /// Swift task cancellation cannot interrupt a synchronous AX message.

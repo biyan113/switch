@@ -24,8 +24,8 @@ struct SettingsView: View {
 
             Section("窗口条目操作") {
                 Toggle("显示关闭按钮", isOn: $bindable.settings.showCloseButton)
-                Toggle("显示最大化按钮", isOn: $bindable.settings.showMaximizeButton)
-                Toggle("显示隐藏按钮", isOn: $bindable.settings.showHideButton)
+                Toggle("显示隐藏按钮", isOn: $bindable.settings.showMinimizeButton)
+                Toggle("显示忽略按钮", isOn: $bindable.settings.showHideButton)
             }
 
             Section("已隐藏的应用") {
