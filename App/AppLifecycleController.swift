@@ -160,9 +160,13 @@ final class AppLifecycleController {
         }
     }
 
-    // MARK: - 窗口条目控制(关闭 / 最小化 / 隐藏)
+    // MARK: - 窗口条目控制(关闭 / 最小化 / 还原 / 隐藏)
+
+    // 控制操作先乐观更新本地列表(即时生效、不闪),后台快照到达时
+    // stableContentKey 一致则不再替换,避免点击后列表整体重建。
 
     func closeWindow(_ window: WindowItem) {
+        env.state.removeWindow(window.id)
         Task {
             do {
                 try await env.activator.close(window)
@@ -175,6 +179,7 @@ final class AppLifecycleController {
     }
 
     func minimizeWindow(_ window: WindowItem) {
+        env.state.updateWindow(window.id) { $0.withMinimized(true) }
         Task {
             do {
                 try await env.activator.minimize(window)
@@ -187,6 +192,7 @@ final class AppLifecycleController {
     }
 
     func restoreWindow(_ window: WindowItem) {
+        env.state.updateWindow(window.id) { $0.withMinimized(false) }
         Task {
             do {
                 try await env.activator.restore(window)
@@ -219,6 +225,8 @@ final class AppLifecycleController {
         env.state.bumpSettingsRevision()
         env.settingsStore.save(env.state.settings)
         env.accessibilityObserver.updateIgnoredBundleIDs(env.state.settings.ignoredBundleIdentifiers)
+        // 乐观移除该应用全部窗口,立即从列表消失
+        env.state.removeWindows(ofBundleIdentifier: window.bundleIdentifier)
         Task { await refreshWindows(reason: .ignoreListChanged) }
     }
 

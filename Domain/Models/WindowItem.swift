@@ -41,7 +41,7 @@ struct WindowItem: Identifiable, Hashable, Sendable {
     let cgWindowID: CGWindowID?
     let displayID: CGDirectDisplayID?
     let isOnScreen: Bool
-    let isMinimized: Bool
+    var isMinimized: Bool
     let isHidden: Bool
     let isActive: Bool
     let lastSeenAt: Date
@@ -77,6 +77,13 @@ struct WindowItem: Identifiable, Hashable, Sendable {
     func withAlias(_ alias: String?) -> WindowItem {
         var copy = self
         copy.customAlias = alias
+        return copy
+    }
+
+    /// 乐观更新最小化状态(控制按钮点击后本地即时生效,避免列表整体重建闪烁)
+    func withMinimized(_ minimized: Bool) -> WindowItem {
+        var copy = self
+        copy.isMinimized = minimized
         return copy
     }
 
