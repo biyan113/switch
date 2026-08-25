@@ -1,0 +1,71 @@
+name: Switch
+options:
+  bundleIdPrefix: com.switch
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+  xcodeVersion: "16.0"
+  developmentLanguage: zh-Hans
+  knownRegions:
+    - en
+    - zh-Hans
+    - Base
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ENABLE_HARDENED_RUNTIME: YES
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: 534WBL65N6
+    CODE_SIGN_IDENTITY: "Apple Development"
+    SWIFT_STRICT_CONCURRENCY: complete
+
+targets:
+  Switch:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+      - path: Domain
+      - path: Infrastructure
+      - path: Presentation
+      - path: Services
+      - path: Resources/Assets.xcassets
+      - path: Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.switch.app
+        PRODUCT_NAME: Switch
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Switch
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        INFOPLIST_KEY_LSUIElement: YES
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 Switch. All rights reserved."
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: false
+        INFOPLIST_KEY_NSAppleEventsUsageDescription: "Switch 需要发送 Apple Event 以激活部分已打开的应用窗口。"
+        CODE_SIGN_ENTITLEMENTS: Resources/Switch.entitlements
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: 534WBL65N6
+        CODE_SIGN_IDENTITY: "Apple Development"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        COMBINE_HIDPI_IMAGES: YES
+        LD_RUNPATH_SEARCH_PATHS: "@executable_path/../Frameworks"
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: YES
+    entitlements:
+      path: Resources/Switch.entitlements
+
+schemes:
+  Switch:
+    build:
+      targets:
+        Switch: all
+    run:
+      config: Debug
+    archive:
+      config: Release
