@@ -24,8 +24,29 @@ struct SettingsView: View {
 
             Section("窗口条目操作") {
                 Toggle("显示关闭按钮", isOn: $bindable.settings.showCloseButton)
-                Toggle("显示最小化按钮", isOn: $bindable.settings.showMinimizeButton)
+                Toggle("显示最大化按钮", isOn: $bindable.settings.showMaximizeButton)
                 Toggle("显示隐藏按钮", isOn: $bindable.settings.showHideButton)
+            }
+
+            Section("已隐藏的应用") {
+                if ignoredApps.isEmpty {
+                    Text("没有隐藏的应用")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(ignoredApps, id: \.self) { app in
+                    HStack {
+                        Text(displayName(for: app))
+                        Spacer()
+                        Button("重新显示") {
+                            unignore(app)
+                        }
+                        .controlSize(.small)
+                    }
+                }
+                Text("点击条目上的隐藏按钮后，应用不再出现在窗口列表；在此处可重新显示。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             Section("权限") {
@@ -52,5 +73,33 @@ struct SettingsView: View {
             env.settingsStore.save(newValue)
             env.state.bumpSettingsRevision()
         }
+    }
+
+    // MARK: - 已隐藏的应用管理
+
+    private var ignoredApps: [String] {
+        var items = state.settings.ignoredBundleIdentifiers
+        items.append(contentsOf: state.settings.ignoredApplicationNames)
+        return items
+    }
+
+    private func displayName(for app: String) -> String {
+        // 先按 Bundle ID 解析成应用名,失败则原样显示(本身是名字)
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app) {
+            return url.lastPathComponent.replacingOccurrences(of: ".app", with: "")
+        }
+        return app
+    }
+
+    private func unignore(_ app: String) {
+        if state.settings.ignoredBundleIdentifiers.contains(app) {
+            state.settings.ignoredBundleIdentifiers.removeAll { $0 == app }
+        } else {
+            state.settings.ignoredApplicationNames.removeAll { $0 == app }
+        }
+        state.bumpSettingsRevision()
+        env.settingsStore.save(state.settings)
+        env.accessibilityObserver.updateIgnoredBundleIDs(state.settings.ignoredBundleIdentifiers)
+        Task { await AppDelegate.sharedLifecycle?.requestRefresh(reason: .ignoreListChanged) }
     }
 }

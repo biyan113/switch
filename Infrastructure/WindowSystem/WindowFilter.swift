@@ -151,11 +151,11 @@ enum WindowFilter {
             }
         }
 
-        // 按应用名忽略（无 Bundle ID 时从列表点「忽略」会写入关键词）
+        // 按应用名忽略（无 Bundle ID 的应用）
         if let ownerName, !ownerName.isEmpty {
             let lowerName = ownerName.lowercased()
-            for keyword in settings.ignoredTitleKeywords where lowerName == keyword.lowercased()
-                || lowerName.contains(keyword.lowercased()) {
+            for name in settings.ignoredApplicationNames where lowerName == name.lowercased()
+                || lowerName.contains(name.lowercased()) {
                 return false
             }
         }

@@ -538,14 +538,28 @@ final class SystemWindowActivator: WindowActivator {
         }
     }
 
-    /// 隐藏目标窗口所属应用(NSRunningApplication.hide,等价 Cmd+H)。无需辅助功能权限。
-    nonisolated func hide(_ window: WindowItem) async throws {
+    /// 最大化/还原切换：优先 AX "AXZoom" action；部分应用不支持时
+    /// 兜底点击窗口的绿色 zoom 按钮（kAXZoomButtonAttribute + press）。
+    /// 依赖辅助功能权限。
+    nonisolated func zoom(_ window: WindowItem) async throws {
         try await MainActor.run {
-            guard let app = NSRunningApplication(processIdentifier: window.processID) else {
-                throw SwitchError.applicationUnavailable
+            guard AXWindowProvider.isTrusted() else {
+                throw SwitchError.accessibilityPermissionDenied
             }
-            app.hide()
-            logger.info("Hidden app \(app.bundleIdentifier ?? window.applicationName, privacy: .public)")
+            guard let element = AXWindowProvider.resolveElement(for: window) else {
+                throw SwitchError.windowUnavailable
+            }
+            var status = AXUIElementPerformAction(element, "AXZoom" as CFString)
+            if status != .success {
+                if let zoomButton = AXWindowProvider.zoomButton(of: element) {
+                    status = AXUIElementPerformAction(zoomButton, kAXPressAction as CFString)
+                }
+            }
+            guard status == .success else {
+                logger.warning("Zoom failed (\(status.rawValue)) for pid \(window.processID)")
+                throw SwitchError.activationFailed
+            }
+            logger.info("Zoomed window for \(window.bundleIdentifier ?? "?", privacy: .public)")
         }
     }
 }

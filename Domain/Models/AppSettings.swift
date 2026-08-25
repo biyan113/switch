@@ -23,11 +23,13 @@ struct AppSettings: Codable, Sendable, Equatable {
     var buttonOpacity: Double = 0.92
     var ignoredBundleIdentifiers: [String] = []
     var ignoredTitleKeywords: [String] = []
+    /// 按应用名忽略(无 Bundle ID 的应用,如 XPC 服务),设置面板可恢复
+    var ignoredApplicationNames: [String] = []
     var ignoreSystemHelperWindows: Bool = true
     var buttonPlacement: FloatingButtonPlacement = .default
-    /// 窗口条目右侧的操作按钮(关闭/最小化/隐藏)是否显示
+    /// 窗口条目右侧的操作按钮(关闭/最大化-最小化-还原切换/隐藏)是否显示
     var showCloseButton: Bool = true
-    var showMinimizeButton: Bool = true
+    var showMaximizeButton: Bool = true
     var showHideButton: Bool = true
 
     static let `default` = AppSettings()

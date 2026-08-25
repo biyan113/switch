@@ -80,6 +80,20 @@ struct WindowRowView: View {
         return .clear
     }
 
+    /// 窗口是否处于最大化（zoom）状态：宽高是否占满所在屏幕的可见区域。
+    /// frame 是 CG 坐标（左上原点），visibleFrame 是 AppKit 坐标（左下原点），
+    /// 但宽高不受原点影响，直接比较尺寸即可。
+    private var isZoomed: Bool {
+        guard !window.isMinimized else { return false }
+        guard let displayID = window.displayID else { return false }
+        guard let screen = NSScreen.screens.first(where: {
+            ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == displayID
+        }) else { return false }
+        let visible = screen.visibleFrame
+        return window.frame.width >= visible.width * 0.95
+            && window.frame.height >= visible.height * 0.95
+    }
+
     // MARK: - 操作按钮(关闭 / 最小化 / 隐藏)
 
     @ViewBuilder
@@ -88,19 +102,25 @@ struct WindowRowView: View {
         let axGranted = state.permissionState.accessibility == .granted
         HStack(spacing: 2) {
             if settings.showHideButton {
-                controlButton("eye.slash", help: "隐藏 \(window.applicationName)") {
-                    AppDelegate.sharedLifecycle?.hideWindowApp(window)
+                controlButton("eye.slash", help: "从列表隐藏 \(window.applicationName)（可在设置中恢复）") {
+                    AppDelegate.sharedLifecycle?.ignoreWindowApp(window)
                 }
             }
-            if settings.showMinimizeButton {
+            if settings.showMaximizeButton {
+                // 合并按钮：正常→最大化 / 已最大化→最小化 / 已最小化→还原
                 if window.isMinimized {
                     controlButton("arrow.up.to.line", help: "还原窗口") {
                         AppDelegate.sharedLifecycle?.restoreWindow(window)
                     }
                     .disabled(!axGranted)
-                } else {
+                } else if isZoomed {
                     controlButton("minus.rectangle", help: "最小化") {
                         AppDelegate.sharedLifecycle?.minimizeWindow(window)
+                    }
+                    .disabled(!axGranted)
+                } else {
+                    controlButton("arrow.up.left.and.arrow.down.right", help: "最大化") {
+                        AppDelegate.sharedLifecycle?.zoomWindow(window)
                     }
                     .disabled(!axGranted)
                 }
