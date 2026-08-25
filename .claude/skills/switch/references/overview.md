@@ -47,7 +47,7 @@ Infrastructure/  系统能力封装
 Presentation/     UI
   FloatingButton/  圆点浮标（Panel + SwiftUI View + 透明 HostingView）
   Switcher/        窗口列表面板（Panel + Controller + SwitcherView + WindowRowView）
-  Settings/        设置页（Form）
+  Settings/        设置页（SettingsView + SettingsWindowController 自建窗口）
   Components/      AppIconView（图标）、GlassBackground（毛玻璃圆角卡片）
 
 Services/         StatusBarService（菜单栏）、IconCache（图标归一化）、Logger（OSLog）
@@ -67,3 +67,4 @@ Services/         StatusBarService（菜单栏）、IconCache（图标归一化�
 - **单飞行快照**：同一时刻只有一个物理 CG/AX 扫描任务，所有调用方共享结果；扫描期间设置变更会丢弃旧结果自动重扫
 - **AX 超时预算**：AX 同步消息无法被 Task 取消，改为给每个 AX 元素设置递减的 messaging timeout，卡死进程被限制在 IPC 层
 - **权限降级**：无 AX 权限时至少列出 CG 窗口、点击仅激活应用本体
+- **设置窗口自建**：`SettingsWindowController` 用 NSWindow 承载 SettingsView，不用 SwiftUI Settings scene——accessory(LSUIElement)应用没有 key window 时 `sendAction(Selector("showSettingsWindow:"))` 沿 responder chain 找不到 handler 会静默失败（右键/状态栏「设置…」曾因此无反应）

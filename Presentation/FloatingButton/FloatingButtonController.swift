@@ -8,10 +8,11 @@ final class FloatingButtonController {
     private let env: AppEnvironment
     private let onTap: () -> Void
     private let panel = FloatingButtonPanel()
+    private let hitView = FloatButtonHitView()
     private var hosting: TransparentHostingView<FloatingButtonView>?
-    private var dragStartOrigin: CGPoint = .zero
     private var windowCount: Int = 0
     private var isDragging = false
+    private var isHovering = false
     private var xRatio: CGFloat = 0.92
     private var yRatio: CGFloat = 0.55
     private var activeDisplayUUID: String?
@@ -39,11 +40,33 @@ final class FloatingButtonController {
         panel.hasShadow = false
         panel.backgroundColor = .clear
         panel.level = .statusBar
+        panel.isMovable = true
+        panel.ignoresMouseEvents = false
         applyCollectionBehavior()
 
         let host = TransparentHostingView(rootView: makeView())
+        host.autoresizingMask = [.width, .height]
         hosting = host
-        panel.contentView = host
+
+        hitView.wantsLayer = true
+        hitView.layer?.backgroundColor = NSColor.clear.cgColor
+        hitView.toolTip = "点击显示已打开窗口 · 拖动可任意放置"
+        hitView.onClick = { [weak self] in
+            self?.isDragging = false
+            self?.onTap()
+        }
+        hitView.onHoverChanged = { [weak self] hovering in
+            self?.setHovering(hovering)
+        }
+        hitView.onDragBegan = { [weak self] in
+            self?.isDragging = true
+        }
+        hitView.onDragEnded = { [weak self] in
+            self?.finishSystemDrag()
+        }
+
+        panel.contentView = hitView
+        hitView.addSubview(host)
         applyLayout(animated: false)
     }
 
@@ -53,9 +76,7 @@ final class FloatingButtonController {
             opacity: env.state.settings.buttonOpacity,
             windowCount: windowCount,
             isSwitcherVisible: env.state.isSwitcherVisible,
-            onTap: { [weak self] in self?.onTap() },
-            onDragChanged: { [weak self] t in self?.handleDrag(t) },
-            onDragEnded: { [weak self] t in self?.finishDrag(t) }
+            isHovering: isHovering
         )
     }
 
@@ -78,12 +99,20 @@ final class FloatingButtonController {
     }
 
     func handleDisplayChange() {
+        guard !isDragging else { return }
         loadPlacement()
         applyLayout(animated: true)
     }
 
     private func refreshHosting() {
+        guard !isDragging else { return }
         hosting?.rootView = makeView()
+    }
+
+    private func setHovering(_ hovering: Bool) {
+        guard isHovering != hovering else { return }
+        isHovering = hovering
+        refreshHosting()
     }
 
     private func applyCollectionBehavior() {
@@ -108,11 +137,13 @@ final class FloatingButtonController {
     }
 
     private func applyLayout(animated: Bool) {
+        guard !isDragging else { return }
         let screen = targetScreen()
         let size = contentSize
         let frame = clampedFrame(origin: origin(for: size, on: screen), size: size, screen: screen)
         refreshHosting()
-        hosting?.frame = NSRect(origin: .zero, size: size)
+        hitView.frame = NSRect(origin: .zero, size: size)
+        hosting?.frame = hitView.bounds
         if animated {
             NSAnimationContext.runAnimationGroup { ctx in
                 ctx.duration = 0.18
@@ -145,36 +176,20 @@ final class FloatingButtonController {
         return NSRect(x: x, y: y, width: size.width, height: size.height)
     }
 
-    private func handleDrag(_ translation: CGSize) {
-        if !isDragging {
-            isDragging = true
-            dragStartOrigin = panel.frame.origin
-        }
+    private func finishSystemDrag() {
+        isDragging = false
         let size = contentSize
-        let screen = screenContainingDrag() ?? targetScreen()
-        let raw = CGPoint(
-            x: dragStartOrigin.x + translation.width,
-            y: dragStartOrigin.y - translation.height
-        )
-        panel.setFrame(clampedFrame(origin: raw, size: size, screen: screen), display: true)
+        let screen = screenContaining(NSEvent.mouseLocation)
+        let frame = clampedFrame(origin: panel.frame.origin, size: size, screen: screen)
+        panel.setFrame(frame, display: true)
+        persistFromCurrentFrame()
+        refreshHosting()
     }
 
-    private func finishDrag(_ translation: CGSize) {
-        let start = isDragging ? dragStartOrigin : panel.frame.origin
-        isDragging = false
-        dragStartOrigin = .zero
-
+    private func persistFromCurrentFrame() {
         let size = contentSize
-        let raw = CGPoint(
-            x: start.x + translation.width,
-            y: start.y - translation.height
-        )
-        let screen = NSScreen.screens.first(where: {
-            $0.frame.contains(CGPoint(x: raw.x + size.width / 2, y: raw.y + size.height / 2))
-        }) ?? targetScreen()
-        let frame = clampedFrame(origin: raw, size: size, screen: screen)
-        panel.setFrame(frame, display: true)
-
+        let frame = panel.frame
+        let screen = screenContaining(CGPoint(x: frame.midX, y: frame.midY))
         let visible = screen.visibleFrame
         let usableW = max(visible.width - size.width, 1)
         let usableH = max(visible.height - size.height, 1)
@@ -183,9 +198,8 @@ final class FloatingButtonController {
         persistPlacement(on: screen)
     }
 
-    private func screenContainingDrag() -> NSScreen? {
-        let point = CGPoint(x: panel.frame.midX, y: panel.frame.midY)
-        return NSScreen.screens.first { $0.frame.contains(point) }
+    private func screenContaining(_ point: CGPoint) -> NSScreen {
+        NSScreen.screens.first { $0.frame.contains(point) } ?? targetScreen()
     }
 
     private func loadPlacement() {

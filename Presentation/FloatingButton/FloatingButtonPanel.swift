@@ -20,7 +20,11 @@ final class FloatingButtonPanel: NSPanel {
         hidesOnDeactivate = false
         becomesKeyOnlyIfNeeded = true
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        // 拖动走 performDrag，不依赖背景拖动（.nonactivatingPanel 下背景拖动不可用）
         isMovableByWindowBackground = false
+        isMovable = true
+        ignoresMouseEvents = false
+        animationBehavior = .none
         titleVisibility = .hidden
         titlebarAppearsTransparent = true
         titlebarSeparatorStyle = .none

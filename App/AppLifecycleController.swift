@@ -10,6 +10,7 @@ final class AppLifecycleController {
     private var floatingController: FloatingButtonController?
     private var switcherController: SwitcherPanelController?
     private var refreshCoordinator: WindowRefreshCoordinator?
+    private var settingsWindow: SettingsWindowController?
     private var idleTimer: Timer?
     private var globalClickMonitor: Any?
     private var switcherPresentationGeneration: UInt64 = 0
@@ -33,6 +34,7 @@ final class AppLifecycleController {
         } onClose: { [weak self] in
             self?.hideSwitcher()
         }
+        settingsWindow = SettingsWindowController(env: env)
 
         setupStatusBar()
         setupObservers()
@@ -86,8 +88,7 @@ final class AppLifecycleController {
     }
 
     func openSettings() {
-        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
-        NSApp.activate()
+        settingsWindow?.show()
     }
 
     func openAccessibilitySettings() {
