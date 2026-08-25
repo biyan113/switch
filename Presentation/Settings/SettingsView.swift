@@ -22,6 +22,12 @@ struct SettingsView: View {
                 Toggle("全屏时也显示圆点", isOn: $bindable.settings.showInFullscreen)
             }
 
+            Section("窗口条目操作") {
+                Toggle("显示关闭按钮", isOn: $bindable.settings.showCloseButton)
+                Toggle("显示最小化按钮", isOn: $bindable.settings.showMinimizeButton)
+                Toggle("显示隐藏按钮", isOn: $bindable.settings.showHideButton)
+            }
+
             Section("权限") {
                 HStack {
                     Text("辅助功能")

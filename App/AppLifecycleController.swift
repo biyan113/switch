@@ -160,6 +160,56 @@ final class AppLifecycleController {
         }
     }
 
+    // MARK: - 窗口条目控制(关闭 / 最小化 / 隐藏)
+
+    func closeWindow(_ window: WindowItem) {
+        Task {
+            do {
+                try await env.activator.close(window)
+            } catch {
+                env.state.lastErrorMessage = error.localizedDescription
+                logger.error("Close failed: \(error.localizedDescription, privacy: .public)")
+            }
+            await refreshWindows(reason: .manual)
+        }
+    }
+
+    func minimizeWindow(_ window: WindowItem) {
+        Task {
+            do {
+                try await env.activator.minimize(window)
+            } catch {
+                env.state.lastErrorMessage = error.localizedDescription
+                logger.error("Minimize failed: \(error.localizedDescription, privacy: .public)")
+            }
+            await refreshWindows(reason: .manual)
+        }
+    }
+
+    func restoreWindow(_ window: WindowItem) {
+        Task {
+            do {
+                try await env.activator.restore(window)
+            } catch {
+                env.state.lastErrorMessage = error.localizedDescription
+                logger.error("Restore failed: \(error.localizedDescription, privacy: .public)")
+            }
+            await refreshWindows(reason: .manual)
+        }
+    }
+
+    func hideWindowApp(_ window: WindowItem) {
+        Task {
+            do {
+                try await env.activator.hide(window)
+            } catch {
+                env.state.lastErrorMessage = error.localizedDescription
+                logger.error("Hide failed: \(error.localizedDescription, privacy: .public)")
+            }
+            await refreshWindows(reason: .manual)
+        }
+    }
+
     // MARK: - Setup
 
     private func setupStatusBar() {

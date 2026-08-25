@@ -5,9 +5,21 @@ struct WindowRowView: View {
     let isSelected: Bool
     let onSelect: () -> Void
 
+    @Environment(AppState.self) private var state
     @State private var isHovering = false
 
     var body: some View {
+        HStack(spacing: 4) {
+            selectButton
+            controlButtons
+        }
+        .padding(.trailing, 8)
+        .padding(.vertical, 2)
+    }
+
+    // MARK: - 选择主体
+
+    private var selectButton: some View {
         Button(action: onSelect) {
             HStack(spacing: 10) {
                 AppIconView(
@@ -22,25 +34,7 @@ struct WindowRowView: View {
                         .font(.body)
                         .lineLimit(1)
                         .foregroundStyle(window.isActive ? .secondary : .primary)
-                    HStack(spacing: 6) {
-                        if window.isMinimized {
-                            Label("最小化", systemImage: "minus.rectangle")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .labelStyle(.titleAndIcon)
-                        }
-                        if window.isHidden {
-                            Label("已隐藏", systemImage: "eye.slash")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .labelStyle(.titleAndIcon)
-                        }
-                        if window.isActive {
-                            Text("当前")
-                                .font(.caption2.weight(.medium))
-                                .foregroundStyle(.tertiary)
-                        }
-                    }
+                    statusBadges
                 }
                 Spacer(minLength: 0)
             }
@@ -57,10 +51,82 @@ struct WindowRowView: View {
         .help("切换到 \(window.applicationName)：\(window.displayTitle)")
     }
 
+    private var statusBadges: some View {
+        HStack(spacing: 6) {
+            if window.isMinimized {
+                Image(systemName: "minus.rectangle")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .help("已最小化")
+            }
+            if window.isHidden {
+                Image(systemName: "eye.slash")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .help("已隐藏")
+            }
+            if window.isActive {
+                Text("当前")
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(.tertiary)
+            }
+        }
+    }
+
     private var rowFill: Color {
         if isSelected || isHovering {
             return Color.primary.opacity(0.08)
         }
         return .clear
+    }
+
+    // MARK: - 操作按钮(关闭 / 最小化 / 隐藏)
+
+    @ViewBuilder
+    private var controlButtons: some View {
+        let settings = state.settings
+        let axGranted = state.permissionState.accessibility == .granted
+        HStack(spacing: 2) {
+            if settings.showHideButton {
+                controlButton("eye.slash", help: "隐藏 \(window.applicationName)") {
+                    AppDelegate.sharedLifecycle?.hideWindowApp(window)
+                }
+            }
+            if settings.showMinimizeButton {
+                if window.isMinimized {
+                    controlButton("arrow.up.to.line", help: "还原窗口") {
+                        AppDelegate.sharedLifecycle?.restoreWindow(window)
+                    }
+                    .disabled(!axGranted)
+                } else {
+                    controlButton("minus.rectangle", help: "最小化") {
+                        AppDelegate.sharedLifecycle?.minimizeWindow(window)
+                    }
+                    .disabled(!axGranted)
+                }
+            }
+            if settings.showCloseButton {
+                controlButton("xmark", help: "关闭窗口") {
+                    AppDelegate.sharedLifecycle?.closeWindow(window)
+                }
+                .disabled(!axGranted)
+            }
+        }
+    }
+
+    private func controlButton(
+        _ symbol: String,
+        help: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 22, height: 22)
+                .background(.quaternary, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
     }
 }

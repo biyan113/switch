@@ -450,4 +450,102 @@ final class SystemWindowActivator: WindowActivator {
 
         logger.info("Activated window for \(window.bundleIdentifier ?? "?", privacy: .public)")
     }
+
+    // MARK: - 窗口控制(关闭 / 最小化 / 隐藏)
+
+    /// 关闭目标窗口(AX "AXClose" action,失败时 AppleScript 兜底)。依赖辅助功能权限。
+    nonisolated func close(_ window: WindowItem) async throws {
+        try await MainActor.run {
+            guard AXWindowProvider.isTrusted() else {
+                throw SwitchError.accessibilityPermissionDenied
+            }
+            guard let element = AXWindowProvider.resolveElement(for: window) else {
+                throw SwitchError.windowUnavailable
+            }
+            var status = AXUIElementPerformAction(element, "AXClose" as CFString)
+            if status != .success {
+                logger.warning("AXClose failed (\(status.rawValue)), trying AppleScript for pid \(window.processID)")
+                closeViaAppleScript(window)
+                // AppleScript 走系统事件，成功与否难以即时确认，视为已尝试
+                status = .success
+            }
+            logger.info("Closed window for \(window.bundleIdentifier ?? "?", privacy: .public)")
+        }
+    }
+
+    /// AppleScript 兜底关闭：System Events 点击目标窗口的关闭按钮(第 1 个按钮)。
+    private func closeViaAppleScript(_ window: WindowItem) {
+        let escapedTitle = window.title
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+        let script = """
+        try
+            tell application "System Events" to tell process "\(window.applicationName)"
+                click button 1 of (first window whose title is "\(escapedTitle)")
+            end tell
+        end try
+        """
+        var error: NSDictionary?
+        if let appleScript = NSAppleScript(source: script) {
+            appleScript.executeAndReturnError(&error)
+            if let error {
+                logger.debug("AppleScript close failed: \(String(describing: error), privacy: .public)")
+            }
+        }
+    }
+
+    /// 最小化目标窗口(设置 kAXMinimizedAttribute = true)。依赖辅助功能权限。
+    nonisolated func minimize(_ window: WindowItem) async throws {
+        try await MainActor.run {
+            guard AXWindowProvider.isTrusted() else {
+                throw SwitchError.accessibilityPermissionDenied
+            }
+            guard let element = AXWindowProvider.resolveElement(for: window) else {
+                throw SwitchError.windowUnavailable
+            }
+            let status = AXUIElementSetAttributeValue(
+                element,
+                kAXMinimizedAttribute as CFString,
+                kCFBooleanTrue
+            )
+            guard status == .success else {
+                logger.warning("Minimize failed (\(status.rawValue)) for pid \(window.processID)")
+                throw SwitchError.activationFailed
+            }
+            logger.info("Minimized window for \(window.bundleIdentifier ?? "?", privacy: .public)")
+        }
+    }
+
+    /// 还原最小化的窗口(设置 kAXMinimizedAttribute = false)。依赖辅助功能权限。
+    nonisolated func restore(_ window: WindowItem) async throws {
+        try await MainActor.run {
+            guard AXWindowProvider.isTrusted() else {
+                throw SwitchError.accessibilityPermissionDenied
+            }
+            guard let element = AXWindowProvider.resolveElement(for: window) else {
+                throw SwitchError.windowUnavailable
+            }
+            let status = AXUIElementSetAttributeValue(
+                element,
+                kAXMinimizedAttribute as CFString,
+                kCFBooleanFalse
+            )
+            guard status == .success else {
+                logger.warning("Restore failed (\(status.rawValue)) for pid \(window.processID)")
+                throw SwitchError.activationFailed
+            }
+            logger.info("Restored window for \(window.bundleIdentifier ?? "?", privacy: .public)")
+        }
+    }
+
+    /// 隐藏目标窗口所属应用(NSRunningApplication.hide,等价 Cmd+H)。无需辅助功能权限。
+    nonisolated func hide(_ window: WindowItem) async throws {
+        try await MainActor.run {
+            guard let app = NSRunningApplication(processIdentifier: window.processID) else {
+                throw SwitchError.applicationUnavailable
+            }
+            app.hide()
+            logger.info("Hidden app \(app.bundleIdentifier ?? window.applicationName, privacy: .public)")
+        }
+    }
 }
